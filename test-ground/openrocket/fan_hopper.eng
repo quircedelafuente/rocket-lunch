@@ -1,0 +1,7 @@
+; EDF 70 mm approximated as a motor: cage thrust until separation, then idle. NOT a real motor.
+EDF70 24 70 0 0.0005 0.0010 Talos
+0.010 9.300
+0.000 9.300
+0.050 9.300
+40.000 9.300
+40.010 0.000
