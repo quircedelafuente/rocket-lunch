@@ -319,7 +319,7 @@ export function createP1Scene(variant) {
     sampT -= dt;
     if (graphs && sampT <= 0) {
       sampT = 0.05;
-      graphs[0].add(tt, [Math.max(0, v.p.y - CG_H)]);
+      graphs[0].add(tt, [Math.max(0, v.p.y + PIN), PIN_REST]);
       graphs[1].add(tt, [v.v.y]);
       graphs[2].add(tt, A ? [v.T, Tsolid] : [v.T, D.W]);
       graphs[3].add(tt, [Fvane, Fgrid]);
@@ -520,10 +520,11 @@ export function createP1Scene(variant) {
     launch, reset, step, visual,
     get phase() { return M.phase; }, get label() { return M.label; },
     get time() { return A ? M.t - 3 : M.t; }, get running() { return M.running; },
+    get sfx() { return { id: variant, pos: v.p, phase: M.phase, fan: v.T / D.Tinst, solid: A ? Tsolid / D.motor.peak : 0, arm, fin: finDep, streamer: A && booster.userData.streamer.visible, landed: A && B.landed, speed: v.v.length() }; },
     get _state() { return { y: v.p.y, z: v.p.z, Fvane, Fgrid, maxFall, apex: B.apex, D }; },
     followPos: () => v.p.clone(),
     presets: A ? {
-      Wide: () => ({ pos: new V3(42, 24, 12), target: new V3(0, 20, -5) }),
+      Wide: () => ({ pos: new V3(40, 22, 30), target: new V3(0, 18, -0.1) }),
       Follow: () => ({ follow: true, offset: new V3(1.5, 0.35, -1.9) }),
       Close: () => ({ follow: true, offset: new V3(0.42, 0.06, -0.52) }),
     } : {
@@ -536,7 +537,7 @@ export function createP1Scene(variant) {
     mountGraphs(el) {
       const tm = A ? 20 : 15;
       graphs = [
-        new TimePlot(el, { title: 'Altitude (vane ring)', unit: 'm', series: [{ name: 'alt', color: COL.accent }], yMin: 0, tMin: tm }),
+        new TimePlot(el, { title: 'Altitude of the catch pins', unit: 'm', series: [{ name: 'pins', color: COL.accent }, { name: 'tower arms 0.80 m', color: COL.grey, dash: true }], yMin: 0, tMin: tm }),
         new TimePlot(el, { title: 'Vertical speed', unit: 'm/s', series: [{ name: 'vz', color: COL.accent }], tMin: tm }),
         new TimePlot(el, { title: 'Thrust', unit: 'N', series: A ? [{ name: 'fan', color: COL.accent }, { name: 'solid', color: COL.warm }] : [{ name: 'fan', color: COL.accent }, { name: 'weight', color: COL.grey, dash: true }], yMin: 0, tMin: tm }),
         new TimePlot(el, { title: 'Steering side force', unit: 'N', series: [{ name: 'vanes', color: COL.warm }, { name: 'grid fins', color: COL.accent }], yMin: 0, yMax: 0.3, tMin: tm }),

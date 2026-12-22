@@ -4,6 +4,7 @@ import { pointScale, clamp, smooth } from './common.js';
 import { createP1Scene } from './rocket.js';
 import { createOrbitScene } from './orbit.js';
 import { createBeamScene } from './beam.js';
+import { audio } from './audio.js';
 
 const canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -132,6 +133,10 @@ for (const v of [0.25, 0.5, 1, 2, 4]) {
   b.onclick = () => { speed = v; $('speed').querySelectorAll('.btn').forEach(x => x.classList.toggle('sel', x === b)); };
   $('speed').appendChild(b);
 }
+const sb = document.createElement('button'); sb.className = 'btn'; $('speed').appendChild(sb);
+const sbText = () => { sb.textContent = 'Sound ' + (audio.enabled ? 'on' : 'off'); sb.classList.toggle('sel', audio.enabled); };
+sb.onclick = () => { audio.toggle(); sbText(); }; sbText();
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => audio.unlock()); // browsers start audio only after a user gesture
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (S.onKey && S.onKey(e.code, true)) { e.preventDefault(); return; }
@@ -184,6 +189,7 @@ function frame(now) {
   while (acc >= H && n < 80) { S.step(H); acc -= H; n++; }
   if (n >= 80) acc = 0;
   S.visual(S.running ? sim : 0, camera);
+  audio.update(S.sfx, camera.position, speed * (S.timeScale ?? 1), S.running);
   updateCamera(real);
   hudT -= real; if (hudT <= 0) { updateHud(); hudT = 0.1; }
   renderer.render(S.scene, camera);
@@ -192,4 +198,4 @@ function frame(now) {
 setScene(+(new URLSearchParams(location.search).get('tab') || 0));
 if (new URLSearchParams(location.search).has('autostart')) S.launch();
 requestAnimationFrame(frame);
-window.sim = { get S() { return S; }, setScene, applyPreset, camera, controls, setSpeed: v => { speed = v; } }; // test hook
+window.sim = { get S() { return S; }, setScene, applyPreset, camera, controls, setSpeed: v => { speed = v; }, audio }; // test hook

@@ -5,7 +5,7 @@ Small working versions of big aerospace systems: a 3D-printable two-stage rocket
 ## sim/ — 3D simulation (in the browser)
 Four tabs: 1A two-stage rocket, 1B fan-only rocket, air table (debris / enemy satellite / our tug), power beam. Every parameter (battery voltage, motor size, wind, gains) can be changed in the panel.
 
-Run it: `cd sim && python3 -m http.server 8000`, then open http://localhost:8000
+Run it: `python3 sim/serve.py`, then open http://localhost:8000
 
 ## test-ground/ — testing ground
 - `sim6dof/`: our own 6-DOF flight simulator + Monte Carlo (launch, separation, descent, catch). Rerun everything: `python3 sim6dof/run_all.py`. Self-test: `python3 sim6dof/selftest.py`.

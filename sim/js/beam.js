@@ -243,6 +243,7 @@ export function createBeamScene() {
     scene, startText: 'Start', params,
     get badge() { return M.phase === 'CHARGE' ? 'time x' + chargeX : ''; },
     caption: 'Miniature of space-based solar power: a satellite turns its panel to the most light, stores it in supercapacitors, aims with a class 2 laser and fires a 660 nm LED beam at a solar cell on "Earth", whose LED lights only from the beam.',
+    get sfx() { return { id: 'B', pos: new V3(0, H, 0), phase: M.phase, hum: true }; },
     launch, reset, step, visual,
     get phase() { return M.phase; }, get label() { return M.label; }, get time() { return M.t; }, get running() { return M.running; },
     followPos: () => P(750, 400, 90),

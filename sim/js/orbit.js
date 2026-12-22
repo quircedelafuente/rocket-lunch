@@ -273,10 +273,11 @@ export function createOrbitScene() {
     const w = [clamp(fx / FP, -1, 1), clamp(fy / FP, -1, 1), clamp(tau / TP, -1, 1)], n = Math.hypot(...w);
     return NW.map((c, i) => active.includes(i) && n > 0.15 && (c[0] * w[0] + c[1] * w[1] + c[2] * w[2]) / n > 0.34);
   }
+  const cnt = { edges: 0, shots: 0, hits: 0 };   // running counters for the sound
   function setNozzles(want, dt) {
     for (let i = 0; i < 12; i++) { // valves stay in a state for at least 40 ms
       nozHold[i] -= dt;
-      if (nozHold[i] <= 0 && want[i] !== nozOn[i]) { nozOn[i] = want[i]; nozHold[i] = 0.04; }
+      if (nozHold[i] <= 0 && want[i] !== nozOn[i]) { nozOn[i] = want[i]; nozHold[i] = 0.04; if (want[i]) cnt.edges++; }
     }
     if (gasUsed >= 1 / NOZ_S) nozOn.fill(false);
   }
@@ -345,7 +346,7 @@ export function createOrbitScene() {
     return allocate(lx * FP, ly * FP, rot * TP);
   }
   function fire() {
-    if (fired) return; fired = true;
+    if (fired) return; fired = true; cnt.shots++;
     const c = Math.cos(tug.th), s = Math.sin(tug.th), J = ball.m * ball.speed;
     Object.assign(ball, { active: true, hit: false, X: tug.X + c * 0.15, Y: tug.Y + s * 0.15, vx: tug.vx + c * ball.speed, vy: tug.vy + s * ball.speed, z: 0.09, vz: 0 });
     tug.vx -= c * J / tug.m; tug.vy -= s * J / tug.m;   // recoil: same 0.072 kg·m/s backwards
@@ -385,7 +386,7 @@ export function createOrbitScene() {
         const rr = (!ball.hit && p !== tug ? p.rBall : p.r) + ball.r;
         const before = p.m * Math.hypot(p.vx, p.vy);
         if (collide(p, ball, rr, 0.35) && p !== tug && !ball.hit) {
-          ball.hit = true; ball.vz = 0.4; slowT = Math.max(slowT, 0.2);
+          ball.hit = true; cnt.hits++; ball.vz = 0.4; slowT = Math.max(slowT, 0.2);
           const dv = Math.hypot(p.vx, p.vy);
           pHist.after = p.m * dv;
           M.label = `Momentum: ${(ball.m * 1000).toFixed(0)} g × ${ball.speed} m/s → ${p.m.toFixed(2)} kg target gains ${dv.toFixed(2)} m/s`;
@@ -496,6 +497,7 @@ export function createOrbitScene() {
   const ZONE = () => [[0, FELT_X, 'rgba(142,42,34,0.35)'], [FELT_X, RAMP_X, 'rgba(200,110,40,0.16)']];
   return {
     scene, startText: 'Start', params,
+    get sfx() { return { id: 'T', pos: to3(tug.X, tug.Y, 0), phase: M.phase, air: true, noz: nozOn.filter(Boolean).length, ...cnt }; },
     get _state() { return { X: tug.X, Y: tug.Y, minEdge, r: tug.r, ramp: RAMP_X, high: HIGH_X, tgtStuck: tgt().stuck, gas: gasUsed }; },
     get timeScale() { return slowT > 0 ? 0.1 : 1; }, get badge() { return slowT > 0 ? 'slow motion 0.1x' : ''; },
     caption: 'Miniature of an air-bearing spacecraft test table and a debris-removal tug: three hover pucks glide almost without friction; our tug pushes or shoots a target into the "atmosphere" ramp, then thrusts back to high orbit on CO2.',
