@@ -99,7 +99,7 @@ export function createP1Scene(variant) {
   const scene = new THREE.Scene();
   if (A) makeField(scene, new V3(0, 0, -5), 12);
   else { makeLab(scene, { center: new V3(0, 0.5, -0.45), size: 1.7 }); buildNet(scene, 0, -0.45, 3, 3, 2.4); }
-  const params = { defs: [], values: Object.assign({}, PLAN_VALUES, { dist: A ? 10 : 1.0 }), defaults: Object.assign({}, PLAN_VALUES, { dist: A ? 10 : 1.0 }) };
+  const params = { defs: [], values: Object.assign({}, PLAN_VALUES, { dist: 0.1 }), defaults: Object.assign({}, PLAN_VALUES, { dist: 0.1 }) };
   let D = design(params.values, A);
 
   const tower = buildTower(); scene.add(tower);
@@ -123,16 +123,12 @@ export function createP1Scene(variant) {
     site.clear();
     if (A) {
       const rod = buildLaunchRod(); rod.position.set(0, 0, -d); site.add(rod);
-      const l = makeLabel(`Launch rod, ${d} m from the tower`); l.position.set(0.1, 1.2, -d); site.add(l);
+      const l = makeLabel('Launch rail on the tower: lifts off and comes back to the same arms'); l.position.set(0.1, 1.2, -d); site.add(l);
       const hs = heightScale(50, 10, 2, y => y.toFixed(0) + ' m'); hs.position.set(-2.5, 0, -d); site.add(hs);
-      const dl = dimLine(new V3(0.6, 0.01, -0.1), new V3(0.6, 0.01, -d), `rod to catch point ${d.toFixed(1)} m`, new V3(1, 0, 0), { tagOffset: 0.5 }); site.add(dl);
-      site.userData.meas = [hs, dl];
+      site.userData.meas = [hs];
     } else {
-      const pad = buildPad(); pad.position.set(0, 0, -d); site.add(pad);
-      const st = buildStand(); st.position.set(0, 0.01, -d); site.add(st);
       const hs = heightScale(2.0, 0.5, 0.1, y => y.toFixed(1) + ' m'); hs.position.set(-0.4, 0, -d); site.add(hs);
-      const dl = dimLine(new V3(0.2, 0.003, -0.1), new V3(0.2, 0.003, -d), `pad to catch point ${(d - 0.1).toFixed(2)} m`, new V3(1, 0, 0), { tagOffset: 0.05 }); site.add(dl);
-      site.userData.meas = [hs, dl];
+      site.userData.meas = [hs];
     }
   }
 
@@ -184,11 +180,11 @@ export function createP1Scene(variant) {
       booster.position.set(0, 0, 0); booster.quaternion.identity();
       booster.userData.flame.visible = false; booster.userData.streamer.visible = false;
       Object.assign(B, { attached: true, landed: false, tip: 0, deployT: -1 }); B.v.set(0, 0, 0);
-      arm = armTarget = 1; M.label = `Stack on the launch rod, ${d} m from the tower and people`;
+      arm = armTarget = 1; M.label = 'Stack on the launch rail inside the tower, arms open';
     } else {
       hoverY = 1.3 + CG_H;
-      v.m = D.mHop; v.p.set(0, 0.01 + STAND_TOP - PIN, -d); startY = v.p.y;
-      arm = armTarget = 0; M.label = 'Hopper hangs by its pins on the printed launch stand';
+      v.m = D.mHop; v.p.set(0, CG_CAUGHT, -d); startY = v.p.y;
+      arm = armTarget = 0; M.label = 'Hopper hangs by its pins in the tower arms (launch and catch from the same place)';
     }
     for (const k in fx) fx[k].clear();
     trace.clear(); sampT = 0;
@@ -264,12 +260,12 @@ export function createP1Scene(variant) {
       v.v.addScaledVector(a, dt); v.p.addScaledVector(v.v, dt);
       maxFall = Math.max(maxFall, -v.v.y);
       const h = v.p.y - hoverY, an = aNet();
-      if (an < 0.5 || h - 1.0 <= v.v.y * v.v.y / (2 * 0.6 * an)) { M.setPhase('BRAKE', 'Landing burn: fan to 100 %, exhaust vanes take over'); markAll(solidT, 'brake'); }
+      if (an < 0.5 || h - 3.0 <= v.v.y * v.v.y / (2 * 0.4 * an)) { M.setPhase('BRAKE', 'Landing burn: fan to 100 %, exhaust vanes take over'); markAll(solidT, 'brake'); }
     } else if (ph === 'SPOOL UP') {
       v.T = Math.min(D.W * 0.95, D.Tinst * 0.95, v.T + 4.5 * dt);
       if (M.phaseT > 2) {
         if (D.TW < 1.1) { M.setPhase('NO LIFT', `T/W ${D.TW.toFixed(2)} is below 1.1: not enough margin to climb and steer. Stays on the stand.`); M.running = false; v.T = 0; }
-        else { M.setPhase('CLIMB', `Thrust ${(D.Tinst / G).toFixed(2)} kg, weight ${D.mHop.toFixed(2)} kg, T/W ${D.TW.toFixed(1)}`); markAll(M.t, 'lift-off'); }
+        else { armTarget = 1; M.setPhase('CLIMB', `Arms open, lift-off. Thrust ${(D.Tinst / G).toFixed(2)} kg, weight ${D.mHop.toFixed(2)} kg, T/W ${D.TW.toFixed(1)}`); markAll(M.t, 'lift-off'); }
       }
     } else if (ph === 'CAUGHT') {
       v.T *= Math.exp(-2.5 * dt);
@@ -278,12 +274,12 @@ export function createP1Scene(variant) {
     } else if (!['READY', 'NO LIFT', 'CRASH'].includes(ph)) {
       const cfg = { maxTilt: 12 * DEG, Tmin: 0.5, Tmax: D.Tinst, k: kNow, spool: 8, turn: 8 * clamp(D.vaneF(D.W) / 2.9, 0.3, 1.5) };
       if (ph === 'BRAKE') {
-        const h = v.p.y - hoverY, an = Math.max(0.3, aNet());
-        const vdy = -Math.sqrt(2 * 0.6 * an * Math.max(0, h));
+        const h = v.p.y - hoverY - 1.0, an = Math.max(0.3, aNet());
+        const vdy = -Math.sqrt(2 * 0.4 * an * Math.max(0, h));
         const aDes = guidance(v.p, v.v, new V3(0, hoverY, CATCH_XZ.z), { kp: 0.5, kv: 1.5, vh: 2 });
         aDes.y = (vdy - v.v.y) * 3;
         flyStep(v, aDes, cfg, dt, gust);
-        if (h < 0.6 && Math.abs(v.v.y) < 0.4) M.setPhase('RETURN', 'Hovering on the fan: back over the tower, exhaust vanes steer');
+        if (h < 0.3 && Math.abs(v.v.y) < 0.4) M.setPhase('RETURN', 'Landing burn done above the tower: lining up over the arms');
       } else {
         const ft = flightTarget();
         if (ft) flyStep(v, guidance(v.p, v.v, ft[0], ft[1]), cfg, dt, gust);
@@ -479,7 +475,6 @@ export function createP1Scene(variant) {
     { k: 'vane', label: 'Vane max angle', min: 5, max: 30, step: 1, unit: '°' },
     { k: 'fin', label: 'Grid-fin size', min: 25, max: 60, step: 1, unit: 'mm' },
     { k: 'gust', label: 'Wind gusts', min: 0, max: 8, step: 0.5, unit: 'm/s' },
-    A ? { k: 'dist', label: 'Rod to tower', min: 5, max: 20, step: 1, unit: 'm' } : { k: 'dist', label: 'Pad to tower', min: 0.6, max: 1.8, step: 0.1, unit: 'm' },
   ];
   if (A) p.defs.push({ k: 'motor', label: 'Solid motor (stage 1)', choices: motorChoices }, { k: 'sep', label: 'Separation after burn-out', min: 0, max: 2, step: 0.1, unit: 's' });
   p.derived = () => {
